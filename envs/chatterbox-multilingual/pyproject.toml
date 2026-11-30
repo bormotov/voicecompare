@@ -1,0 +1,18 @@
+[project]
+name = "voicecompare-infer-chatterbox"
+version = "0.1.0"
+description = "Изолированное окружение инференса Chatterbox Multilingual"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "voicecompare",
+    "torch>=2.4",
+    "chatterbox-tts>=0.1",
+    "soundfile>=0.12",
+    "setuptools<81", # resemble-perth imports pkg_resources, removed in setuptools 81.
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+voicecompare = { path = "../..", editable = true }

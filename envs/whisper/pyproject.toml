@@ -1,0 +1,12 @@
+[project]
+name = "voicecompare-whisper"
+version = "0.1.0"
+description = "Изолированное локальное окружение транскрибации Whisper"
+requires-python = ">=3.12,<3.13"
+dependencies = ["voicecompare", "openai-whisper"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+voicecompare = { path = "../..", editable = true }

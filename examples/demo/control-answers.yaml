@@ -1,0 +1,10 @@
+responses:
+  - original: 2
+    model:demo-a: 1
+    model:demo-b: -1
+  - original: 0
+    model:demo-a: 2
+    model:demo-b: null
+  - original: 2
+    model:demo-a: 0
+    model:demo-b: 1

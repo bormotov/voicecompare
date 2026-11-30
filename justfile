@@ -1,0 +1,55 @@
+python := "3.12"
+uv_env := "UV_CACHE_DIR=.uv-cache UV_PYTHON_INSTALL_DIR=.uv-python"
+
+default:
+    @just --list
+
+install:
+    {{uv_env}} uv sync --python {{python}}
+
+prepare dataset: install
+	@.venv/bin/voicecompare prepare --dataset "{{dataset}}" --wav "voicecompare-data/inputs/{{dataset}}/recording.wav" --phrases "voicecompare-data/inputs/{{dataset}}/phrases.tsv" --references "voicecompare-data/inputs/{{dataset}}/reference.tsv"
+
+build-site: install
+	@.venv/bin/voicecompare build-site
+
+report: install
+	@.venv/bin/voicecompare report
+
+report-experiment experiment: install
+	@.venv/bin/voicecompare report --experiment "{{experiment}}"
+
+demo: install
+	@.venv/bin/python examples/demo/run_demo.py
+
+install-qwen-06b:
+    {{uv_env}} uv sync --project envs/qwen3-0.6b --python {{python}}
+
+install-qwen-17b:
+    {{uv_env}} uv sync --project envs/qwen3-1.7b --python {{python}}
+
+install-chatterbox:
+    {{uv_env}} uv sync --project envs/chatterbox-multilingual --python {{python}}
+
+install-whisper:
+    {{uv_env}} uv sync --project envs/whisper --python {{python}}
+
+infer-qwen-06b dataset: install-qwen-06b
+	@HF_HOME=.hf-cache envs/qwen3-0.6b/.venv/bin/voicecompare infer --dataset "{{dataset}}" --model qwen3-0.6b
+
+infer-qwen-17b dataset: install-qwen-17b
+	@HF_HOME=.hf-cache envs/qwen3-1.7b/.venv/bin/voicecompare infer --dataset "{{dataset}}" --model qwen3-1.7b
+
+infer-chatterbox dataset: install-chatterbox
+	@HF_HOME=.hf-cache envs/chatterbox-multilingual/.venv/bin/voicecompare infer --dataset "{{dataset}}" --model chatterbox-multilingual
+
+infer dataset: install-qwen-06b install-qwen-17b install-chatterbox
+	@HF_HOME=.hf-cache envs/qwen3-0.6b/.venv/bin/voicecompare infer --dataset "{{dataset}}" --model qwen3-0.6b
+	@HF_HOME=.hf-cache envs/qwen3-1.7b/.venv/bin/voicecompare infer --dataset "{{dataset}}" --model qwen3-1.7b
+	@HF_HOME=.hf-cache envs/chatterbox-multilingual/.venv/bin/voicecompare infer --dataset "{{dataset}}" --model chatterbox-multilingual
+
+whisper dataset: install-whisper
+	@envs/whisper/.venv/bin/voicecompare-whisper "voicecompare-data/inputs/{{dataset}}/recording.wav" "voicecompare-data/inputs/{{dataset}}/transcript" --model small
+
+infer-help:
+    @.venv/bin/voicecompare infer --help

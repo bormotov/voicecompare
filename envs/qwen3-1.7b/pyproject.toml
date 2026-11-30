@@ -1,0 +1,17 @@
+[project]
+name = "voicecompare-infer-qwen-17b"
+version = "0.1.0"
+description = "Изолированное окружение инференса Qwen3-TTS Base 1.7B"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "voicecompare",
+    "torch>=2.4",
+    "qwen-tts>=0.0.5",
+    "soundfile>=0.12",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+voicecompare = { path = "../..", editable = true }

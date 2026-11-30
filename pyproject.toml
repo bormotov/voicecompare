@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "voicecompare"
+version = "0.1.0"
+description = "Конвейер слепого сравнения речи: подготовка аудио, локальный инференс, статический сайт и подсчёт оценок."
+requires-python = ">=3.10"
+dependencies = [
+    "typer>=0.16,<1.0",
+    "loguru>=0.7,<1.0",
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+voicecompare = "voicecompare.cli:app"
+voicecompare-whisper = "voicecompare.whisper_runner:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voicecompare"]

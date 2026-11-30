@@ -1,0 +1,16 @@
+.venv/
+.venv-*/
+**/.venv/
+.uv-cache/
+.uv-python/
+.hf-cache/
+.whisper-cache/
+.tmp-*/
+voicecompare-data/
+examples/demo/work/
+logs/
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
