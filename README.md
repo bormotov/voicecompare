@@ -9,6 +9,7 @@ listener ratings.
 - `prepare` — slice WAV recordings using TSV metadata or import finished clips
 - `just prepare <dataset-id>` — prepare a dataset from the standard input paths
 - `infer` — run local inference with Qwen3-TTS Base or Chatterbox Multilingual
+- `just experiment <dataset-id>` — create an experiment configuration from manifests
 - `build-site` — build the static site and experiment surveys
 - `just build-site` — build the site from all `experiment.yaml` files
 - `just report` — calculate results for all experiments
@@ -77,23 +78,13 @@ speaker's original performance. Put the reference phrase first in `samples.tsv`.
    On the first run, separate model environments are installed and model weights
    are downloaded.
 
-6. Create `voicecompare-data/experiments/exp-002/experiment.yaml`:
+6. Generate the experiment configuration from the prepared and inference manifests:
 
-   ```yaml
-   id: exp-002
-   title: TTS model comparison
-   description: Rate each sample.
-   publication:
-     results_yaml: false
-     audit_data: false
-   phrases:
-     - dataset: ds-002
-       id: p01
-       models: [qwen3-0.6b, qwen3-1.7b, chatterbox-multilingual]
+   ```sh
+   just experiment ds-002
    ```
 
-   Add the remaining phrases to `phrases` in the desired order, then build the
-   site:
+   Then build the site:
 
    ```sh
    just build-site

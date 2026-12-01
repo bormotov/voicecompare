@@ -8,8 +8,9 @@ from __future__ import annotations
 import typer
 from loguru import logger
 
-from .logging import setup_logging
+from .experiment import run_experiment
 from .infer import MODELS, run_infer
+from .logging import setup_logging
 from .prepare import run_prepare
 from .reporting import run_report
 from .site_builder import run_build_site
@@ -96,6 +97,26 @@ def build_site() -> None:
         run_build_site()
     except (FileNotFoundError, NotADirectoryError, RuntimeError, ValueError) as exc:
         logger.error("Сборка сайта не выполнена: {}", exc)
+        raise typer.Exit(code=1) from exc
+
+
+@app.command("experiment")
+def experiment_config(
+    dataset: str = typer.Option(..., "--dataset", help="ID набора данных, например ds-002"),
+) -> None:
+    """Создать редактируемую конфигурацию эксперимента из результатов."""
+    setup_logging()
+    try:
+        path = run_experiment(dataset)
+        logger.info("Конфигурация эксперимента создана: {}", path)
+    except (
+        FileExistsError,
+        FileNotFoundError,
+        NotADirectoryError,
+        RuntimeError,
+        ValueError,
+    ) as exc:
+        logger.error("Конфигурация эксперимента не создана: {}", exc)
         raise typer.Exit(code=1) from exc
 
 

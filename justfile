@@ -13,6 +13,9 @@ prepare dataset: install
 build-site: install
 	@.venv/bin/voicecompare build-site
 
+experiment dataset: install
+	@.venv/bin/voicecompare experiment --dataset "{{dataset}}"
+
 report: install
 	@.venv/bin/voicecompare report
 

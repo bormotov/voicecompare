@@ -9,6 +9,7 @@
 - `prepare` — нарезка WAV по TSV и импорт готовых клипов (задача 1.2)
 - `just prepare <dataset-id>` — подготовка набора из стандартных входных путей
 - `infer` — локальный инференс Qwen3-TTS Base и Chatterbox Multilingual
+- `just experiment <dataset-id>` — создание конфигурации по манифестам
 - `build-site` — сборка статического сайта и анкет экспериментов
 - `just build-site` — сборка сайта из всех `experiment.yaml`
 - `just report` — подсчёт оценок для всех экспериментов
@@ -77,22 +78,13 @@
    При первом запуске установятся отдельные окружения моделей и скачаются их
    веса.
 
-6. Создайте `voicecompare-data/experiments/exp-002/experiment.yaml`:
+6. Создайте конфигурацию эксперимента по манифестам подготовки и инференса:
 
-   ```yaml
-   id: exp-002
-   title: Сравнение голосовых моделей
-   description: Оцените каждый образец.
-   publication:
-     results_yaml: false
-     audit_data: false
-   phrases:
-     - dataset: ds-002
-       id: p01
-       models: [qwen3-0.6b, qwen3-1.7b, chatterbox-multilingual]
+   ```sh
+   just experiment ds-002
    ```
 
-   Добавьте в `phrases` остальные фразы в нужном порядке. Соберите сайт:
+   Затем соберите сайт:
 
    ```sh
    just build-site
