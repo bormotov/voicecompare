@@ -11,6 +11,7 @@ from loguru import logger
 from .experiment import run_experiment
 from .infer import MODELS, run_infer
 from .logging import setup_logging
+from .maintenance import run_clean, run_info
 from .prepare import run_prepare
 from .reporting import run_report
 from .site_builder import run_build_site
@@ -21,6 +22,26 @@ app = typer.Typer(
     "статический сайт и подсчёт оценок.",
     no_args_is_help=True,
 )
+
+
+@app.command()
+def info(dataset: str = typer.Argument(..., help="ID набора (например ds-002)")) -> None:
+    """Показать состояние локального конвейера для набора."""
+    try:
+        run_info(dataset)
+    except (OSError, ValueError) as exc:
+        logger.error("Не удалось показать состояние набора: {}", exc)
+        raise typer.Exit(code=1) from exc
+
+
+@app.command()
+def clean(dataset: str = typer.Argument(..., help="ID набора (например ds-002)")) -> None:
+    """Удалить производные данные локального конвейера для набора."""
+    try:
+        run_clean(dataset)
+    except (OSError, ValueError) as exc:
+        logger.error("Очистка не выполнена: {}", exc)
+        raise typer.Exit(code=1) from exc
 
 
 @app.command()

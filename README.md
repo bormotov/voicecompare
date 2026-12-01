@@ -8,6 +8,8 @@ listener ratings.
 
 - `prepare` — slice WAV recordings using TSV metadata or import finished clips
 - `just prepare <dataset-id>` — prepare a dataset from the standard input paths
+- `just info <dataset-id>` — inspect inputs, generated phrase coverage, surveys, and reports
+- `just clean <dataset-id>` — remove derived results while keeping source audio, transcripts, and raw responses
 - `infer` — run local inference with Qwen3-TTS Base or Chatterbox Multilingual
 - `just experiment <dataset-id>` — create an experiment configuration from manifests
 - `build-site` — build the static site and experiment surveys
@@ -113,6 +115,17 @@ speaker's original performance. Put the reference phrase first in `samples.tsv`.
    `http://127.0.0.1:8000/site/experiments/exp-002/report/`.
 
 ## Logging
+
+Use `just info ds-002` to inspect progress. Output such as
+`Модель qwen3-0.6b: 2/5 фраз` means WAV files exist for two of the five current
+phrases; after preparation, the next step is `just infer ds-002`.
+
+To rerun a dataset from its saved inputs, use `just clean ds-002`. It removes
+`prepared/`, `generated/`, related experiment configs (including organizer
+edits), private layouts and reports, and local survey and report pages. It keeps
+source audio, transcripts, and raw response JSON. If raw responses exist, the
+command warns that they belong to the old survey; remove them before counting
+responses for a rebuilt survey.
 
 All commands use the shared Loguru configuration:
 

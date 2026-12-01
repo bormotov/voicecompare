@@ -10,6 +10,12 @@ install:
 prepare dataset: install
 	@if [ -f "voicecompare-data/inputs/{{dataset}}/transcript/samples.tsv" ]; then .venv/bin/voicecompare prepare --dataset "{{dataset}}" --wav "voicecompare-data/inputs/{{dataset}}/recording.wav" --samples "voicecompare-data/inputs/{{dataset}}/transcript/samples.tsv"; elif [ -f "voicecompare-data/inputs/{{dataset}}/phrases.tsv" ]; then .venv/bin/voicecompare prepare --dataset "{{dataset}}" --wav "voicecompare-data/inputs/{{dataset}}/recording.wav" --phrases "voicecompare-data/inputs/{{dataset}}/phrases.tsv" --references "voicecompare-data/inputs/{{dataset}}/reference.tsv"; else echo "Не найдено voicecompare-data/inputs/{{dataset}}/transcript/samples.tsv или voicecompare-data/inputs/{{dataset}}/phrases.tsv"; exit 1; fi
 
+info dataset: install
+	@.venv/bin/voicecompare info "{{dataset}}"
+
+clean dataset: install
+	@.venv/bin/voicecompare clean "{{dataset}}"
+
 build-site: install
 	@.venv/bin/voicecompare build-site
 

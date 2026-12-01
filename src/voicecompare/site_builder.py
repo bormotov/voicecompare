@@ -6,10 +6,12 @@ import hashlib
 import html
 import json
 import math
+import os
 import random
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -701,6 +703,10 @@ def _write_survey_script() -> None:
 
 
 def _write_catalog(records: list[dict[str, Any]]) -> None:
+    _write_catalog_html(_catalog_html(records))
+
+
+def _catalog_html(records: list[dict[str, Any]]) -> str:
     cards = "\n".join(
         "<li><a href=\"experiments/{}/index.html\">{}</a> — "
         "<span>{}</span></li>".format(
@@ -714,10 +720,49 @@ def _write_catalog(records: list[dict[str, Any]]) -> None:
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Слепые тесты голоса</title><style>body{{font:16px/1.5 system-ui,sans-serif;max-width:800px;margin:2rem auto;padding:0 1rem;color:#20242b}}li{{margin:1rem 0}}a{{color:#245ab5}}</style></head>
 <body><h1>Слепые тесты голоса</h1><ul>{cards}</ul></body></html>""".format(cards=cards)
+    return catalog
+
+
+def _write_catalog_html(catalog: str) -> None:
     site_root = DATA_ROOT / "site"
     site_root.mkdir(parents=True, exist_ok=True)
-    (site_root / "index.html").write_text(catalog, encoding="utf-8")
+    target = site_root / "index.html"
+    temporary: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=site_root, prefix=".index-", delete=False
+        ) as stream:
+            temporary = stream.name
+            stream.write(catalog)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            Path(temporary).unlink(missing_ok=True)
     logger.info("Output file: {}/index.html", site_root)
+
+
+def catalog_snapshot(excluded: set[str] | None = None) -> str:
+    """Render the catalog without writing it, for safe preflight before cleanup."""
+    excluded = excluded or set()
+    records = []
+    experiments_root = DATA_ROOT / "experiments"
+    for config_path in sorted(experiments_root.glob("*/experiment.yaml")):
+        config = _read_yaml(config_path)
+        experiment_id = _checked_id(config.get("id"), "id")
+        if experiment_id in excluded:
+            continue
+        title = config.get("title", experiment_id)
+        if not isinstance(title, str):
+            raise ValueError(f"Эксперимент {experiment_id}: title должен быть текстом")
+        records.append({"id": experiment_id, "title": title})
+    return _catalog_html(records)
+
+
+def write_catalog_snapshot(catalog: str) -> None:
+    """Atomically replace only the shared experiment catalog."""
+    _write_catalog_html(catalog)
 
 
 def _catalog_status(experiment_id: str) -> str:
