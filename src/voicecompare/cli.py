@@ -39,10 +39,24 @@ def prepare(
     clips_dir: str | None = typer.Option(
         None, "--clips-dir", help="Директория с готовыми клипами (имя файла = ID фразы)"
     ),
+    samples: str | None = typer.Option(
+        None, "--samples", help="Путь к samples.tsv в формате Whisper (первый ряд — референс)"
+    ),
 ) -> None:
     """Подготовить аудио: нарезка WAV по TSV или импорт готовых клипов."""
     setup_logging()
-    run_prepare(dataset, wav, phrases, references, clips_dir)
+    try:
+        run_prepare(
+            dataset,
+            wav=wav,
+            phrases_path=phrases,
+            references_path=references,
+            clips_dir=clips_dir,
+            samples_path=samples,
+        )
+    except (FileNotFoundError, NotADirectoryError, RuntimeError, ValueError) as exc:
+        logger.error("Подготовка не выполнена: {}", exc)
+        raise typer.Exit(code=1) from exc
 
 
 @app.command()

@@ -15,6 +15,111 @@
 - `just report-experiment <id>` — подсчёт оценок одного эксперимента
 - `just demo` — полный офлайн-прогон на готовых демонстрационных клипах
 
+## Быстрый старт
+
+Пример ниже использует набор `ds-002` и эксперимент `exp-002`.
+
+Цель — понять, может ли TTS заменить работу диктора. Один короткий фрагмент
+задаёт голос для генерации, а несколько других фраз из той же записи становятся
+тестовыми: каждую генерацию сравнивают с оригинальным исполнением диктора.
+В `samples.tsv` поставьте референсную фразу первой, до тестовых фраз.
+
+1. Установите основные зависимости и создайте папку входных данных:
+
+   ```sh
+   just install
+   mkdir -p voicecompare-data/inputs/ds-002
+   ```
+
+2. Конвертируйте исходную запись в моно WAV с частотой 24 кГц и сохраните как
+   `voicecompare-data/inputs/ds-002/recording.wav`. FFmpeg сам определит формат;
+   замените `source.m4a` на имя своего файла (например, `.mp3`):
+
+   ```sh
+   ffmpeg -i voicecompare-data/inputs/ds-002/source.m4a -vn -ac 1 -ar 24000 -c:a pcm_s16le voicecompare-data/inputs/ds-002/recording.wav
+   ```
+
+3. Создайте транскрипт с таймкодами:
+
+   ```sh
+   just whisper ds-002
+   ```
+
+   Whisper запишет `voicecompare-data/inputs/ds-002/transcript/recording.tsv`.
+   Скопируйте его и отредактируйте список выбранных фраз:
+
+   ```sh
+   cp voicecompare-data/inputs/ds-002/transcript/recording.tsv voicecompare-data/inputs/ds-002/transcript/samples.tsv
+   ```
+
+   В `samples.tsv` оставьте заголовок и только нужные строки. Первая строка после
+   заголовка — короткая чистая фраза для референса голоса; следующие строки —
+   фразы для сравнения генераций с оригинальной речью. Оставьте порядок колонок
+   Whisper и таймкоды в миллисекундах; вручную добавлять ID или конвертировать
+   время не нужно.
+
+4. Нарежьте фрагменты из записи и подготовьте набор:
+
+   ```sh
+   just prepare ds-002
+   ```
+
+   Первая строка станет `narrator.wav`, остальные получат ID `p01`, `p02` и так
+   далее. Команда запишет референс, оригинальные фразы и манифест в
+   `voicecompare-data/datasets/ds-002/prepared/`.
+
+5. Запустите все настроенные модели:
+
+   ```sh
+   just infer ds-002
+   ```
+
+   При первом запуске установятся отдельные окружения моделей и скачаются их
+   веса.
+
+6. Создайте `voicecompare-data/experiments/exp-002/experiment.yaml`:
+
+   ```yaml
+   id: exp-002
+   title: Сравнение голосовых моделей
+   description: Оцените каждый образец.
+   publication:
+     results_yaml: false
+     audit_data: false
+   phrases:
+     - dataset: ds-002
+       id: p01
+       models: [qwen3-0.6b, qwen3-1.7b, chatterbox-multilingual]
+   ```
+
+   Добавьте в `phrases` остальные фразы в нужном порядке. Соберите сайт:
+
+   ```sh
+   just build-site
+   ```
+
+   Если сборка остановится из-за разброса длительностей, проверьте образцы;
+   допустимый порог настраивается в `datasets/ds-002/prepared/manifest.yaml`.
+
+7. Откройте анкету локально:
+
+   ```sh
+   python3 -m http.server 8000 --directory voicecompare-data
+   ```
+
+   Перейдите на `http://127.0.0.1:8000/site/experiments/exp-002/`.
+   После публикации сайта участники смогут скачать JSON с ответами.
+
+8. Сложите полученные JSON в
+   `voicecompare-data/experiments/exp-002/responses/raw/` и постройте отчёт:
+
+   ```sh
+   just report-experiment exp-002
+   ```
+
+   Отчёт будет доступен по адресу
+   `http://127.0.0.1:8000/site/experiments/exp-002/report/`.
+
 ## Логи
 
 Все команды используют общую настройку Loguru:

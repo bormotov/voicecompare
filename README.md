@@ -15,6 +15,112 @@ listener ratings.
 - `just report-experiment <id>` — calculate results for one experiment
 - `just demo` — run the full offline pipeline with the included demo clips
 
+## Getting started
+
+The example below uses dataset `ds-002` and experiment `exp-002`.
+
+The goal is to assess whether TTS can replace a speaker. Use one short clip to
+condition generation on the speaker's voice, then select several other phrases
+from the same recording. Each generated phrase will be compared with the
+speaker's original performance. Put the reference phrase first in `samples.tsv`.
+
+1. Install the core dependencies and create the input directory:
+
+   ```sh
+   just install
+   mkdir -p voicecompare-data/inputs/ds-002
+   ```
+
+2. Convert the source recording to mono, 24 kHz WAV and save it as
+   `voicecompare-data/inputs/ds-002/recording.wav`. FFmpeg detects the input
+   format; change `source.m4a` to your actual file name (for example, `.mp3`):
+
+   ```sh
+   ffmpeg -i voicecompare-data/inputs/ds-002/source.m4a -vn -ac 1 -ar 24000 -c:a pcm_s16le voicecompare-data/inputs/ds-002/recording.wav
+   ```
+
+3. Create a transcript with timestamps:
+
+   ```sh
+   just whisper ds-002
+   ```
+
+   Whisper writes `voicecompare-data/inputs/ds-002/transcript/recording.tsv`.
+   Copy it and edit the list of selected phrases:
+
+   ```sh
+   cp voicecompare-data/inputs/ds-002/transcript/recording.tsv voicecompare-data/inputs/ds-002/transcript/samples.tsv
+   ```
+
+   In `samples.tsv`, keep the header and only the rows you want. The first data
+   row is a short, clean voice reference; the following rows are phrases whose
+   generated versions will be compared with the speaker's original performance.
+   Keep Whisper's column order and millisecond timestamps. You do not need to add
+   IDs or convert the times.
+
+4. Slice the clips from the recording and prepare the dataset:
+
+   ```sh
+   just prepare ds-002
+   ```
+
+   The first row becomes `narrator.wav`; the remaining rows receive IDs `p01`,
+   `p02`, and so on. The command writes the reference, original phrases, and
+   manifest under `voicecompare-data/datasets/ds-002/prepared/`.
+
+5. Run all configured models:
+
+   ```sh
+   just infer ds-002
+   ```
+
+   On the first run, separate model environments are installed and model weights
+   are downloaded.
+
+6. Create `voicecompare-data/experiments/exp-002/experiment.yaml`:
+
+   ```yaml
+   id: exp-002
+   title: TTS model comparison
+   description: Rate each sample.
+   publication:
+     results_yaml: false
+     audit_data: false
+   phrases:
+     - dataset: ds-002
+       id: p01
+       models: [qwen3-0.6b, qwen3-1.7b, chatterbox-multilingual]
+   ```
+
+   Add the remaining phrases to `phrases` in the desired order, then build the
+   site:
+
+   ```sh
+   just build-site
+   ```
+
+   If the build stops because sample durations vary too much, review the clips.
+   Adjust the threshold in `datasets/ds-002/prepared/manifest.yaml` if needed.
+
+7. Preview the survey locally:
+
+   ```sh
+   python3 -m http.server 8000 --directory voicecompare-data
+   ```
+
+   Open `http://127.0.0.1:8000/site/experiments/exp-002/`. After publishing the
+   site, participants can download their response JSON files.
+
+8. Put the received JSON files in
+   `voicecompare-data/experiments/exp-002/responses/raw/` and generate the report:
+
+   ```sh
+   just report-experiment exp-002
+   ```
+
+   The report is available at
+   `http://127.0.0.1:8000/site/experiments/exp-002/report/`.
+
 ## Logging
 
 All commands use the shared Loguru configuration:
