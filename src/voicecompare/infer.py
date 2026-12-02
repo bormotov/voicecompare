@@ -35,11 +35,30 @@ MODELS = {
         "repo": "ResembleAI/chatterbox",
         "revision": None,
     },
+    "cosyvoice3-0.5b-mlx": {
+        "family": "cosyvoice3-mlx",
+        "repo": "mlx-community/Fun-CosyVoice3-0.5B-2512-8bit",
+        "revision": None,
+    },
+    "xtts-v2": {
+        "family": "xtts",
+        "repo": "xtts_v2.0.2",
+        "revision": "v2.0.2",
+    },
+    "f5-tts-russian": {
+        "family": "f5",
+        "repo": "Misha24-10/F5-TTS_RUSSIAN",
+        "revision": "F5TTS_v1_Base_v2/model_last_inference.safetensors",
+    },
 }
 
 
-def _select_backend() -> tuple[str, Any]:
-    """Выбрать доступное ускорение по установленному PyTorch и устройству."""
+def _select_backend(family: str = "torch") -> tuple[str, Any]:
+    """Выбрать рантайм отдельно от общей записи результатов."""
+    if family == "cosyvoice3-mlx":
+        if platform.system() != "Darwin" or platform.machine() != "arm64":
+            raise RuntimeError("CosyVoice MLX требует macOS на Apple Silicon (arm64)")
+        return "mlx", None
     if importlib.util.find_spec("torch") is None:
         raise RuntimeError(
             "Для infer требуется PyTorch. Установите окружение модели: "
@@ -49,6 +68,8 @@ def _select_backend() -> tuple[str, Any]:
 
     if torch.cuda.is_available():
         return "cuda", torch
+    if family in {"xtts", "f5"}:
+        return "cpu", torch
     mps = getattr(getattr(torch, "backends", None), "mps", None)
     if mps is not None and mps.is_available():
         return "mps", torch
@@ -78,6 +99,27 @@ def _find_reference(prepared: dict[str, Any], reference_id: str | None) -> dict[
 
 
 def _load_model(family: str, backend: str, repo: str) -> Any:
+    if family == "cosyvoice3-mlx":
+        try:
+            from mlx_audio.tts.utils import load_model
+        except ImportError as exc:
+            raise RuntimeError("Для CosyVoice установите окружение: just install-cosyvoice3-mlx") from exc
+        return load_model(repo)
+    if family == "xtts":
+        try:
+            from TTS.api import TTS
+        except ImportError as exc:
+            raise RuntimeError("Для XTTS установите окружение: just install-xtts-v2") from exc
+        return TTS(repo).to(backend)
+    if family == "f5":
+        try:
+            from cached_path import cached_path
+            from f5_tts.api import F5TTS
+        except ImportError as exc:
+            raise RuntimeError("Для F5 установите окружение: just install-f5-tts-russian") from exc
+        checkpoint = cached_path("hf://Misha24-10/F5-TTS_RUSSIAN/F5TTS_v1_Base_v2/model_last_inference.safetensors")
+        vocab = cached_path("hf://Misha24-10/F5-TTS_RUSSIAN/F5TTS_v1_Base/vocab.txt")
+        return F5TTS(model="F5TTS_v1_Base", ckpt_file=str(checkpoint), vocab_file=str(vocab), device=backend)
     if family == "qwen":
         try:
             from qwen_tts import Qwen3TTSModel
@@ -109,6 +151,7 @@ def _generate(
     language: str,
     reference_wav: Path,
     reference_text: str | None,
+    output_path: Path | None = None,
 ) -> tuple[Any, int]:
     if family == "qwen":
         if not reference_text:
@@ -120,6 +163,32 @@ def _generate(
             ref_text=reference_text,
         )
         return audio[0], int(sample_rate)
+    if family == "xtts":
+        audio = model.tts(text=text, speaker_wav=str(reference_wav), language="ru" if language == "Russian" else language)
+        return audio, int(model.synthesizer.output_sample_rate)
+    if family == "cosyvoice3-mlx":
+        import librosa
+        import numpy as np
+        import soundfile as sf
+
+        ref_audio, reference_rate = sf.read(reference_wav, dtype="float32")
+        if ref_audio.ndim == 2:
+            ref_audio = ref_audio.mean(axis=1)
+        if reference_rate != model.sample_rate:
+            ref_audio = librosa.resample(ref_audio, orig_sr=reference_rate, target_sr=model.sample_rate)
+        chunks = list(model.generate(
+            text=text,
+            ref_audio=ref_audio,
+            ref_text=reference_text,
+            stt_model=None,
+        ))
+        if not chunks:
+            raise RuntimeError("CosyVoice не вернула аудио")
+        return np.concatenate([np.asarray(chunk.audio).reshape(-1) for chunk in chunks]), int(chunks[0].sample_rate)
+    if family == "f5":
+        assert reference_text
+        audio, sample_rate, _ = model.infer(ref_file=str(reference_wav), ref_text=reference_text, gen_text=text)
+        return audio, int(sample_rate)
     audio = model.generate(
         text,
         language_id={"Russian": "ru", "English": "en"}.get(language, language),
@@ -183,6 +252,8 @@ def run_infer(
             "в references.tsv и снова выполните just prepare "
             f"{dataset_id}, либо передайте --reference-text."
         )
+    if MODELS[model_id]["family"] == "f5" and not reference_text:
+        raise ValueError("Для F5-TTS нужен точный текст референса. Передайте --reference-text или добавьте текст в manifest.yaml.")
     reference_wav = Path(reference["clip"])
     if not reference_wav.is_file():
         raise FileNotFoundError(f"Аудио референса не найдено: {reference_wav}")
@@ -194,7 +265,8 @@ def run_infer(
             raise ValueError(f"Фраза {phrase_id!r} отсутствует в {prepared_path}")
 
     model_config = MODELS[model_id]
-    backend, torch = _select_backend()
+    family = model_config["family"]
+    backend, _runtime = _select_backend(family)
     logger.info("Backend selected: {} ({})", backend, model_config["repo"])
     if backend == "cpu":
         logger.warning("CPU backend selected; inference may be slow")
@@ -230,7 +302,7 @@ def run_infer(
                 )
         audio, sample_rate = _generate(
             model,
-            model_config["family"],
+            family,
             phrase["text"],
             language,
             reference_wav,
@@ -239,7 +311,7 @@ def run_infer(
         import soundfile as sf
 
         sf.write(str(output), audio, sample_rate)
-        records.append({"id": phrase["id"], "text": phrase["text"], "clip": str(output)})
+        records.append({"id": phrase["id"], "text": phrase["text"], "clip": str(output), "sample_rate": sample_rate})
         logger.debug("Generated phrase {}: {}", phrase["id"], output)
 
     manifest = {
@@ -248,7 +320,7 @@ def run_infer(
         "model_repo": model_config["repo"],
         "model_revision": model_config["revision"],
         "backend": backend,
-        "device": str(torch.device(backend)),
+        "device": backend,
         "language": language,
         "reference": {"id": reference.get("id"), "clip": str(reference_wav)},
         "reference_text": reference_text,

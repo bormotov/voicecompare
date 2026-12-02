@@ -276,6 +276,9 @@ envs/
   qwen3-0.6b/{pyproject.toml, uv.lock, .venv/}
   qwen3-1.7b/{pyproject.toml, uv.lock, .venv/}
   chatterbox-multilingual/{pyproject.toml, uv.lock, .venv/}
+  cosyvoice3-mlx/{pyproject.toml, uv.lock, .venv/}
+  xtts-v2/{pyproject.toml, uv.lock, .venv/}
+  f5-tts-russian/{pyproject.toml, uv.lock, .venv/}
   whisper/{pyproject.toml, uv.lock, .venv/}
 ```
 
@@ -315,6 +318,23 @@ just infer-qwen-06b ds-001
 just infer-qwen-17b ds-001
 just infer-chatterbox ds-001
 ```
+
+The optional backends have separate environments and do not change `just infer`:
+
+```sh
+just infer-cosyvoice3-mlx ds-001 # macOS arm64; MLX 8-bit checkpoint
+just infer-xtts-v2 ds-001
+just infer-f5-tts-russian ds-001
+```
+
+CosyVoice uses `mlx-community/Fun-CosyVoice3-0.5B-2512-8bit` and requires Apple
+Silicon. XTTS-v2 uses the Coqui Public Model License. On the first inference,
+Coqui displays its terms and asks for explicit confirmation; review them and
+answer `y` only if you accept. The recipes do not set `COQUI_TOS_AGREED`.
+F5-TTS Russian uses the v2 checkpoint
+and vocabulary from `Misha24-10/F5-TTS_RUSSIAN`, with the upstream Vocos
+vocoder. Supply an exact reference transcript with `--reference-text`, or put
+it in the prepared manifest. Its model is CC BY-NC 4.0.
 
 For direct CLI use, run the executable from `envs/qwen3-0.6b/.venv/`,
 `envs/qwen3-1.7b/.venv/`, or `envs/chatterbox-multilingual/.venv/`. The CLI

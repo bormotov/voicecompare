@@ -1,0 +1,12 @@
+[project]
+name = "voicecompare-infer-xtts-v2"
+version = "0.1.0"
+description = "Изолированное окружение Coqui XTTS-v2"
+requires-python = ">=3.12,<3.13"
+dependencies = ["voicecompare", "coqui-tts==0.27.2", "soundfile>=0.12"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+voicecompare = { path = "../..", editable = true }

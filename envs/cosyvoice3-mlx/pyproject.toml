@@ -1,0 +1,12 @@
+[project]
+name = "voicecompare-infer-cosyvoice3-mlx"
+version = "0.1.0"
+description = "Изолированное окружение CosyVoice 3 MLX для Apple Silicon"
+requires-python = ">=3.12,<3.13"
+dependencies = ["voicecompare", "mlx-audio-plus[tts]==0.1.8", "soundfile>=0.12"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+voicecompare = { path = "../..", editable = true }
