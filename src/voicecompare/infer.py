@@ -141,7 +141,7 @@ def _load_model(family: str, backend: str, repo: str) -> Any:
         raise RuntimeError(
             "Для Chatterbox установите окружение: just install-chatterbox"
         ) from exc
-    return ChatterboxMultilingualTTS.from_pretrained(device=backend)
+    return ChatterboxMultilingualTTS.from_pretrained(device=backend, t3_model="v3")
 
 
 def _generate(
