@@ -11,6 +11,11 @@ from pathlib import Path
 DATA_ROOT = Path("voicecompare-data")
 
 
+def is_visible_entry(path: Path) -> bool:
+    """Return whether an automatically discovered entry is not dot-prefixed."""
+    return not path.name.startswith(".")
+
+
 def dataset_dir(dataset_id: str) -> Path:
     return DATA_ROOT / "datasets" / dataset_id
 

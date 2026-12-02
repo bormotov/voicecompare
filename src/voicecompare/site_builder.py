@@ -20,6 +20,7 @@ from loguru import logger
 
 from .directories import (
     DATA_ROOT,
+    is_visible_entry,
     experiment_private_manifest_path,
     experiment_results_path,
     experiment_site_audio_dir,
@@ -564,7 +565,9 @@ def refresh_report_pages() -> None:
     """Refresh report and catalog pages using the already-built survey snapshots."""
     records = []
     experiments_root = DATA_ROOT / "experiments"
-    for config_path in sorted(experiments_root.glob("*/experiment.yaml")):
+    for config_path in sorted(
+        path for path in experiments_root.glob("*/experiment.yaml") if is_visible_entry(path.parent)
+    ):
         config = _read_yaml(config_path)
         experiment_id = _checked_id(config.get("id"), "id")
         title = config.get("title", experiment_id)
@@ -748,7 +751,9 @@ def catalog_snapshot(excluded: set[str] | None = None) -> str:
     excluded = excluded or set()
     records = []
     experiments_root = DATA_ROOT / "experiments"
-    for config_path in sorted(experiments_root.glob("*/experiment.yaml")):
+    for config_path in sorted(
+        path for path in experiments_root.glob("*/experiment.yaml") if is_visible_entry(path.parent)
+    ):
         config = _read_yaml(config_path)
         experiment_id = _checked_id(config.get("id"), "id")
         if experiment_id in excluded:
@@ -786,7 +791,9 @@ def run_build_site() -> None:
     logger.info("Started: build-site")
     try:
         experiments_root = DATA_ROOT / "experiments"
-        config_paths = sorted(experiments_root.glob("*/experiment.yaml"))
+        config_paths = sorted(
+            path for path in experiments_root.glob("*/experiment.yaml") if is_visible_entry(path.parent)
+        )
         if not config_paths:
             raise FileNotFoundError(
                 f"Нет конфигураций эксперимента в {experiments_root}/*/experiment.yaml"

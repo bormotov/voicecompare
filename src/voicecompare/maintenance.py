@@ -11,7 +11,7 @@ from typing import Any
 import yaml
 from loguru import logger
 
-from .directories import DATA_ROOT
+from .directories import DATA_ROOT, is_visible_entry
 from .experiment import DATASET_PATTERN
 from .site_builder import catalog_snapshot, write_catalog_snapshot
 
@@ -40,7 +40,7 @@ def related_experiments(dataset_id: str) -> list[tuple[str, Path | None, Path | 
     found: list[tuple[str, Path | None, Path | None]] = []
     if not root.is_dir():
         return found
-    for directory in sorted(p for p in root.iterdir() if p.is_dir()):
+    for directory in sorted(p for p in root.iterdir() if p.is_dir() and is_visible_entry(p)):
         config = directory / "experiment.yaml"
         private = directory / "private" / "manifest.yaml"
         refs: set[str] = set()
@@ -90,6 +90,8 @@ def run_info(dataset_id: str) -> None:
     else:
         generated = dataset / "generated"
         for model_dir in sorted(generated.iterdir()) if generated.is_dir() else []:
+            if not model_dir.is_dir() or not is_visible_entry(model_dir):
+                continue
             path = model_dir / "manifest.yaml"
             present: set[str] = set()
             if path.is_file():
@@ -124,7 +126,8 @@ def run_info(dataset_id: str) -> None:
             except (OSError, UnicodeError, json.JSONDecodeError, AttributeError) as exc:
                 print(f"    ПРОБЛЕМА: повреждена анкета {survey}: {exc}")
         raw = DATA_ROOT / "experiments" / exp_id / "responses" / "raw"
-        print(f"    Сырые ответы: {len(list(raw.glob('*.json'))) if raw.is_dir() else 0}")
+        raw_count = sum(1 for path in raw.glob("*.json") if is_visible_entry(path)) if raw.is_dir() else 0
+        print(f"    Сырые ответы: {raw_count}")
         results = DATA_ROOT / "experiments" / exp_id / "private" / "results.yaml"
         status = "подсчёт не выполнен"
         if results.is_file():
@@ -185,7 +188,14 @@ def run_clean(dataset_id: str) -> list[Path]:
         raise
     if not removed:
         print(f"Для {dataset_id} удалять нечего")
-    if any((DATA_ROOT / "experiments" / exp / "responses" / "raw").is_dir() and any((DATA_ROOT / "experiments" / exp / "responses" / "raw").glob("*.json")) for exp, _, _ in experiments):
+    if any(
+        (DATA_ROOT / "experiments" / exp / "responses" / "raw").is_dir()
+        and any(
+            is_visible_entry(path)
+            for path in (DATA_ROOT / "experiments" / exp / "responses" / "raw").glob("*.json")
+        )
+        for exp, _, _ in experiments
+    ):
         print("Предупреждение: сохранённые сырые ответы относятся к прежней анкете; удалите их перед новым подсчётом.")
     if removed and catalog_html is not None:
         write_catalog_snapshot(catalog_html)

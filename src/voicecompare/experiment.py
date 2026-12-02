@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-from .directories import DATA_ROOT
+from .directories import DATA_ROOT, is_visible_entry
 
 DATASET_PATTERN = re.compile(r"^ds-([0-9]+)$")
 ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -58,7 +58,9 @@ def build_experiment(dataset_id: str) -> tuple[str, dict[str, Any]]:
     if generated_root.exists() and not generated_root.is_dir():
         raise NotADirectoryError(f"Папка результатов моделей не является директорией: {generated_root}")
     if generated_root.is_dir():
-        for model_dir in sorted(path for path in generated_root.iterdir() if path.is_dir()):
+        for model_dir in sorted(
+            path for path in generated_root.iterdir() if path.is_dir() and is_visible_entry(path)
+        ):
             path = model_dir / "manifest.yaml"
             if not path.exists():
                 continue

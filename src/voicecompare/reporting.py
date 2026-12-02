@@ -15,6 +15,7 @@ from loguru import logger
 
 from .directories import (
     DATA_ROOT,
+    is_visible_entry,
     experiment_private_manifest_path,
     experiment_responses_raw_dir,
     experiment_results_path,
@@ -188,7 +189,7 @@ def _build_results(experiment_id: str) -> dict[str, Any]:
 
     accepted_files: list[dict[str, str]] = []
     rejected_files: list[dict[str, str]] = []
-    for path in sorted(raw_dir.glob("*.json")):
+    for path in sorted(path for path in raw_dir.glob("*.json") if is_visible_entry(path)):
         try:
             answers = _validate_response(path, experiment_id, expected_ids)
         except ValueError as exc:
@@ -317,7 +318,9 @@ def run_report(experiment_id: str | None = None) -> list[Path]:
             experiments = [experiment_id]
         else:
             experiments = sorted(
-                path.parent.name for path in experiments_root.glob("*/experiment.yaml")
+                path.parent.name
+                for path in experiments_root.glob("*/experiment.yaml")
+                if is_visible_entry(path.parent)
             )
         if not experiments:
             raise FileNotFoundError(f"Нет экспериментов в {experiments_root}/*/experiment.yaml")

@@ -20,6 +20,7 @@ from loguru import logger
 
 from .directories import (
     dataset_dir,
+    is_visible_entry,
     manifest_path,
     originals_dir,
     prepared_dir,
@@ -485,7 +486,7 @@ def _prepare_from_clips(
         raise NotADirectoryError(f"Директория клипов не найдена: {clips_root}")
 
     available: dict[str, Path] = {}
-    for wav_file in sorted(clips_root.glob("*.wav")):
+    for wav_file in sorted(path for path in clips_root.glob("*.wav") if is_visible_entry(path)):
         available[wav_file.stem] = wav_file
 
     if not available:

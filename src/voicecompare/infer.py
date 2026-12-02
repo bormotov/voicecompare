@@ -16,6 +16,7 @@ from .directories import (
     DATA_ROOT,
     generated_clips_dir,
     generated_manifest_path,
+    is_visible_entry,
     manifest_path,
 )
 
@@ -208,6 +209,8 @@ def _is_referenced_by_experiment(target: Path) -> list[str]:
     if not experiments.is_dir():
         return hits
     for path in experiments.glob("*/private/manifest.yaml"):
+        if not is_visible_entry(path.parent.parent):
+            continue
         try:
             data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         except (OSError, yaml.YAMLError) as exc:
